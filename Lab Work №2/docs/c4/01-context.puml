@@ -1,0 +1,37 @@
+@startuml 01-context
+' C4-L1. Диаграмма системного контекста
+' Нужен доступ в интернет для include. Без интернета замените строку на:
+'   !include <C4/C4_Context>
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_TOP_DOWN()
+HIDE_STEREOTYPE()
+
+title Диаграмма системного контекста: Генератор ливрей FR Legends
+
+Person(guest, "Гость", "SH-02. Пользователь приложения без аккаунта", $type="Person")
+Person(player, "Игрок", "SH-01. Зарегистрированный пользователь", $type="Person")
+Person(moder, "Модератор", "SH-03. Игрок с правом скрывать работы из каталога", $type="Person")
+
+System(sys, "Генератор ливрей FR Legends", "Генерирует код ливреи из игровых декалей по изображению на устройстве пользователя. Хранит проекты в облаке и ведёт публичный каталог работ с рейтингом", $type="System")
+
+System_Ext(mail, "Почтовый сервис", "SH-06. SMTP-провайдер, доставляет письма пользователям", $type="External System")
+System_Ext(game, "FR Legends", "Мобильная игра (владелец SH-05). Принимает код ливреи штатной функцией импорта", $type="External System")
+
+Rel(guest, sys, "Генерирует ливреи, смотрит каталог, регистрируется и вводит код из письма", "GUI")
+Rel(player, sys, "Генерирует ливреи, хранит проекты в облаке, публикует и оценивает работы", "GUI")
+Rel(moder, sys, "Скрывает работы, нарушающие правила", "GUI")
+
+Rel(sys, mail, "Отправляет письма о регистрации и событиях с работами", "SMTP, TLS")
+Rel(mail, guest, "Доставляет письмо с кодом активации", "email")
+Rel(mail, player, "Доставляет уведомления о скрытии работы и попадании в топ-100", "email")
+
+Rel(guest, game, "Импортирует код ливреи", "буфер обмена, импорт кода")
+Rel(player, game, "Импортирует код ливреи", "буфер обмена, импорт кода")
+
+Lay_R(guest, player)
+Lay_R(player, moder)
+Lay_R(sys, mail)
+
+SHOW_LEGEND()
+@enduml
