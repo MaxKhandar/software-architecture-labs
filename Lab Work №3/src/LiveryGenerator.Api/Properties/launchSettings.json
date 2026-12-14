@@ -1,0 +1,22 @@
+{
+  "profiles": {
+    "InMemory": {
+      "commandName": "Project",
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5080",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Infrastructure__Mode": "InMemory"
+      }
+    },
+    "Postgres": {
+      "commandName": "Project",
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5080",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Infrastructure__Mode": "Postgres"
+      }
+    }
+  }
+}
