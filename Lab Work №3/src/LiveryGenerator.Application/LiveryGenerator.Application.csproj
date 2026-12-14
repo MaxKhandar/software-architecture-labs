@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Сценарии использования и интерфейсы, которые реализует Infrastructure (DIP). -->
+  <ItemGroup>
+    <ProjectReference Include="..\LiveryGenerator.Domain\LiveryGenerator.Domain.csproj" />
+  </ItemGroup>
+</Project>

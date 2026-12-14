@@ -1,0 +1,32 @@
+### 1. Максим оценивает свою работу → 403
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.4","title":"Свою работу оценить нельзя","status":403,"traceId":"00-7cf9cd6c8e3e8b22322baf7aa895bde5-999d4bb44dd22582-00","code":"own_work"}
+HTTP 403
+
+### 2. Алексей оценивает «Сакуру» на 4 → 200, событие не нужно
+{"workId":"aaaaaaaa-0000-0000-0000-000000000001","averageRating":4.5,"ratingCount":2,"place":1}
+HTTP 200
+
+### 3. Алексей оценивает «Сакуру» повторно → 409
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Вы уже оценили эту работу","status":409,"traceId":"00-e9b329789c808288dbcb38835db68ca8-0767e242880f59a5-00","code":"already_rated"}
+HTTP 409
+
+### 4. Максим оценивает «Drift King» на 5 → 200 + WorkEnteredTop100
+{"workId":"aaaaaaaa-0000-0000-0000-000000000002","averageRating":5,"ratingCount":1,"place":1}
+HTTP 200
+
+### 5. Приватный проект → 404
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Работа aaaaaaaa-0000-0000-0000-000000000003 не найдена в каталоге","status":404,"traceId":"00-ee20fca6f5e9a271fad8158e9f943d9b-406a579a96d3ad25-00","code":"work_not_found"}
+HTTP 404
+
+### 6. Скрытая модератором работа → 404
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Работа aaaaaaaa-0000-0000-0000-000000000004 не найдена в каталоге","status":404,"traceId":"00-08647b5b7826ca15647604ce785b2543-35cedb4a961347c7-00","code":"work_not_found"}
+HTTP 404
+
+### 7. Оценка 7 → 400
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"Оценка должна быть от 1 до 5, получено 7","status":400,"traceId":"00-414b4c409e5bdb4987b315fa90dd7045-696b41e89c1cd9c3-00","code":"invalid_score"}
+HTTP 400
+
+### 8. Без входа в аккаунт → 401
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.2","title":"Unauthorized","status":401,"traceId":"00-4daef79fcfdafd51e40a691063685fb7-7728ebe58b186af5-00"}
+HTTP 401
+
