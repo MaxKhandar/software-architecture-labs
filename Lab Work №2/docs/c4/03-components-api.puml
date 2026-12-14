@@ -1,0 +1,84 @@
+@startuml 03-components-api
+' C4-L3. Диаграмма компонентов контейнера «Backend API»
+' Без интернета замените строку на:  !include <C4/C4_Component>
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_TOP_DOWN()
+HIDE_STEREOTYPE()
+
+title Диаграмма компонентов: Backend API
+
+Container(desktop, "Десктопное приложение", "Container: Desktop App, C# / .NET 8 + Avalonia UI 11", "Генерирует код ливреи офлайн, показывает превью, хранит проекты локально. Клиент для облака, каталога и модерации")
+
+Container_Boundary(api, "Backend API") {
+    ' --- Controllers / API Layer ---
+    Component(authCtl, "AuthController", "Component: ASP.NET Core Controller", "Регистрация, активация по коду из письма, вход. FR-07, FR-08")
+    Component(projCtl, "ProjectsController", "Component: ASP.NET Core Controller", "CRUD облачных проектов и их видимость. FR-09, FR-10")
+    Component(catCtl, "CatalogController", "Component: ASP.NET Core Controller", "Каталог, оценки, код работы, скрытие работ (роль Модератор). FR-11 – FR-15")
+
+    ' --- Application Services (use cases) ---
+    Component(accSvc, "AccountService", "Component: C# class", "Сценарии регистрации, активации и входа. FR-07, FR-08")
+    Component(projSvc, "ProjectService", "Component: C# class", "Сохранение проекта в облаке, смена видимости. FR-09, FR-10")
+    Component(catSvc, "CatalogService", "Component: C# class", "Выдача каталога с фильтрами, код работы, скрытие работы. FR-11, FR-12, FR-14, FR-15")
+    Component(rateSvc, "RatingService", "Component: C# class", "Приём оценки, пересчёт рейтинга, проверка входа в топ-100. FR-12, FR-13, FR-16")
+
+    ' --- Domain Model ---
+    Component(domain, "Domain Model", "Component: C# entities", "Пользователь, Проект, Оценка, Скрытие. Правила: до 50 проектов, по умолчанию приватный, одна оценка, свою работу оценить нельзя")
+
+    ' --- Repositories ---
+    Component(repo, "Repositories", "Component: EF Core 8 DbContext + репозитории", "Загрузка и сохранение агрегатов")
+
+    ' --- Integrations ---
+    Component(security, "Security", "Component: Konscious Argon2id + JWT Bearer middleware", "Хеш паролей, выпуск JWT и токенов активации, проверка JWT во всех контроллерах. NFR-05")
+    Component(fileAd, "FileStorageAdapter", "Component: AWSSDK.S3", "Загрузка изображений, подписанные ссылки на превью")
+
+    ' --- Events / Message Publisher ---
+    Component(pub, "EventPublisher", "Component: RabbitMQ.Client", "Публикует AccountRegistered, WorkHidden, WorkEnteredTop100. FR-16")
+}
+
+ContainerDb(db, "База данных", "Container: Database, PostgreSQL 16", "Аккаунты, метаданные и коды проектов, оценки, журнал модерации, журнал отправленных писем")
+ContainerDb(files, "Хранилище файлов", "Container: Object Storage, MinIO (S3 API)", "Исходные изображения и превью проектов")
+ContainerQueue(mq, "Брокер сообщений", "Container: Message Broker, RabbitMQ 3.13", "Очередь событий для уведомлений")
+' Входящие вызовы
+Rel(desktop, authCtl, "Регистрация, активация, вход", "HTTPS, REST/JSON")
+Rel(desktop, projCtl, "Облачные проекты", "HTTPS, REST/JSON, JWT")
+Rel(desktop, catCtl, "Каталог, оценки, скрытие работ", "HTTPS, REST/JSON, JWT")
+
+' Controllers -> Services
+Rel(authCtl, accSvc, "Вызывает", "in-process call")
+Rel(projCtl, projSvc, "Вызывает", "in-process call")
+Rel(catCtl, catSvc, "Вызывает", "in-process call")
+Rel(catCtl, rateSvc, "Передаёт оценку", "in-process call")
+
+' Services -> Domain / Repositories
+Rel(accSvc, security, "Хеширует пароль, выпускает JWT", "in-process call")
+Rel(accSvc, repo, "Читает и сохраняет", "in-process call")
+Rel(projSvc, repo, "Читает и сохраняет", "in-process call")
+Rel(catSvc, repo, "Читает и сохраняет", "in-process call")
+Rel(rateSvc, repo, "Читает и сохраняет", "in-process call")
+Rel(projSvc, domain, "Проверяет лимит 50 проектов", "in-process call")
+Rel(rateSvc, domain, "Проверяет правило одной оценки", "in-process call")
+Rel(repo, domain, "Материализует сущности", "EF Core mapping")
+
+' Integrations / Events
+Rel(projSvc, fileAd, "Сохраняет изображение и превью", "in-process call")
+Rel(catSvc, fileAd, "Получает ссылки на превью", "in-process call")
+Rel(accSvc, pub, "AccountRegistered", "publish")
+Rel(catSvc, pub, "WorkHidden", "publish")
+Rel(rateSvc, pub, "WorkEnteredTop100", "publish")
+
+' Выход за границу контейнера
+Rel(repo, db, "Читает и пишет", "SQL/TCP, Npgsql")
+Rel(fileAd, files, "Кладёт и читает объекты", "S3 API, HTTP")
+Rel(pub, mq, "Публикует события", "AMQP 0-9-1")
+
+Lay_R(authCtl, projCtl)
+Lay_R(projCtl, catCtl)
+Lay_D(accSvc, security)
+' Внешние контейнеры — одним рядом под границей Backend API
+Lay_D(domain, db)
+Lay_R(db, mq)
+Lay_R(mq, files)
+
+SHOW_LEGEND()
+@enduml

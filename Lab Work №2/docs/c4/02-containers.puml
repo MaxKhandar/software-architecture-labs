@@ -1,0 +1,55 @@
+@startuml 02-containers
+' C4-L2. Диаграмма контейнеров
+' Без интернета замените строку на:  !include <C4/C4_Container>
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_TOP_DOWN()
+HIDE_STEREOTYPE()
+
+title Диаграмма контейнеров: Генератор ливрей FR Legends
+
+Person(guest, "Гость", "SH-02. Пользователь приложения без аккаунта", $type="Person")
+Person(player, "Игрок", "SH-01. Зарегистрированный пользователь", $type="Person")
+Person(moder, "Модератор", "SH-03. Игрок с правом скрывать работы из каталога", $type="Person")
+
+System_Boundary(sys, "Генератор ливрей FR Legends") {
+    Container(desktop, "Десктопное приложение", "Container: Desktop App, C# / .NET 8 + Avalonia UI 11", "Генерирует код ливреи офлайн, показывает превью, хранит проекты локально. Клиент для облака, каталога и модерации")
+
+    Container(api, "Backend API", "Container: API, C# / ASP.NET Core 8", "Аккаунты, облачные проекты, каталог, оценки, модерация. Публикует события для уведомлений")
+
+    Container(notify, "Сервис уведомлений", "Container: Worker, C# / .NET 8 Worker Service + MailKit", "Получает события и отправляет email по шаблонам с повторами при сбоях")
+
+    ContainerQueue(mq, "Брокер сообщений", "Container: Message Broker, RabbitMQ 3.13", "Очередь событий для уведомлений")
+
+    ContainerDb(db, "База данных", "Container: Database, PostgreSQL 16", "Аккаунты, метаданные и коды проектов, оценки, журнал модерации, журнал отправленных писем")
+
+    ContainerDb(files, "Хранилище файлов", "Container: Object Storage, MinIO (S3 API)", "Исходные изображения и превью проектов")
+}
+
+System_Ext(mail, "Почтовый сервис", "SH-06. SMTP-провайдер, доставляет письма пользователям", $type="External System")
+
+Rel(guest, desktop, "Генерирует ливреи, смотрит каталог, регистрируется и вводит код из письма", "GUI")
+Rel(player, desktop, "Генерирует ливреи, хранит проекты в облаке, публикует и оценивает работы", "GUI")
+Rel(moder, desktop, "Скрывает работы, нарушающие правила", "GUI")
+
+Rel(desktop, api, "Аккаунт, облачные проекты, каталог, оценки, модерация", "HTTPS, REST/JSON, JWT")
+
+Rel(api, db, "Читает и записывает данные", "SQL/TCP, EF Core + Npgsql")
+Rel(api, files, "Сохраняет и отдаёт изображения и превью", "S3 API, HTTP")
+Rel(api, mq, "Публикует события: аккаунт создан, работа скрыта, работа вошла в топ-100", "AMQP 0-9-1")
+
+Rel(notify, mq, "Получает события уведомлений", "AMQP 0-9-1")
+Rel(notify, db, "Ведёт журнал отправленных писем", "SQL/TCP, Npgsql")
+Rel(notify, mail, "Отправляет письма", "SMTP, TLS")
+
+Rel(mail, guest, "Доставляет письмо с кодом активации", "email")
+Rel(mail, player, "Доставляет уведомления о скрытии работы и попадании в топ-100", "email")
+
+Lay_R(guest, player)
+Lay_R(player, moder)
+Lay_R(api, notify)
+Lay_D(api, db)
+Lay_R(db, files)
+
+SHOW_LEGEND()
+@enduml

@@ -1,0 +1,69 @@
+@startuml 04-components-desktop
+' C4-L3. Диаграмма компонентов контейнера «Десктопное приложение»
+' Без интернета замените строку на:  !include <C4/C4_Component>
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_TOP_DOWN()
+HIDE_STEREOTYPE()
+
+title Диаграмма компонентов: Десктопное приложение
+
+Person(guest, "Гость", "SH-02. Пользователь приложения без аккаунта", $type="Person")
+Person(player, "Игрок", "SH-01. Зарегистрированный пользователь", $type="Person")
+Person(moder, "Модератор", "SH-03. Игрок с правом скрывать работы из каталога", $type="Person")
+
+Container_Boundary(desktop, "Десктопное приложение") {
+    ' --- Presentation (аналог API Layer) ---
+    Component(ui, "Views + ViewModels", "Component: Avalonia UI 11, MVVM (CommunityToolkit.Mvvm)", "Экраны генерации, превью, проектов, каталога, модерации. Копирование кода в буфер обмена. FR-02, FR-05")
+
+    ' --- Application Services ---
+    Component(pipeline, "GenerationPipeline", "Component: C# class, async + CancellationToken", "Ведёт генерацию по шагам, сообщает прогресс, даёт отменить. FR-01, FR-02")
+    Component(projSvc, "ProjectService", "Component: C# class", "Сохраняет и открывает проект локально или в облаке, меняет видимость. FR-06, FR-09, FR-10")
+
+    ' --- Domain Services ---
+    Component(loader, "ImageLoader", "Component: SkiaSharp + Svg.Skia, библиотека LiveryCore", "Проверяет формат и размер до 10 МБ, растеризует SVG. FR-01")
+    Component(vect, "Vectorizer", "Component: C# class, библиотека LiveryCore", "Квантует цвета и выделяет контуры одноцветных фигур. FR-01, NFR-02")
+    Component(placer, "DecalPlacer", "Component: C# class, библиотека LiveryCore", "Основной этап генерации: отрисовывает границы фигур игровыми декалями. FR-01, NFR-01, NFR-02")
+    Component(fitter, "DecalLimitFitter", "Component: C# class, библиотека LiveryCore", "Упрощает результат, пока он не уложится в лимит декалей. FR-03")
+    Component(preview, "PreviewRenderer", "Component: SkiaSharp, библиотека LiveryCore", "Рисует 2D-развёртку автомобиля на холсте игры или набор декалей. FR-04")
+
+    ' --- Integration: адаптер внешнего формата ---
+    Component(adapter, "LiveryCodeAdapter", "Component: C# interface + реализация на каждую версию формата, библиотека LiveryCore", "Кодирует декали в код ливреи, знает лимит декалей версии игры. FR-03, NFR-04")
+
+    ' --- Repositories ---
+    Component(store, "LocalProjectStore", "Component: System.IO + System.Text.Json", "Файл проекта .flproj (zip: изображение, параметры, код). Файл можно передать другому пользователю без сервера. FR-06")
+
+    ' --- Integrations ---
+    Component(client, "ApiClient", "Component: HttpClient + Refit", "Вызовы Backend API, хранение JWT в защищённом хранилище ОС. FR-07 – FR-15")
+}
+
+Container(api, "Backend API", "Container: API, C# / ASP.NET Core 8", "Аккаунты, облачные проекты, каталог, оценки, модерация. Публикует события для уведомлений")
+Rel(guest, ui, "Генерирует ливреи, смотрит каталог, регистрируется", "GUI")
+Rel(player, ui, "Генерирует ливреи, хранит проекты в облаке, публикует и оценивает работы", "GUI")
+Rel(moder, ui, "Скрывает работы, нарушающие правила", "GUI")
+
+Rel(ui, pipeline, "Запускает генерацию, получает прогресс, отменяет", "in-process call, async")
+Rel(ui, preview, "Запрашивает превью", "in-process call")
+Rel(ui, projSvc, "Сохраняет и открывает проекты", "in-process call")
+Rel(ui, client, "Вход, каталог, оценки, скрытие работ", "in-process call")
+
+Rel(pipeline, loader, "1. Загружает изображение", "in-process call")
+Rel(pipeline, vect, "2. Векторизует", "in-process call")
+Rel(pipeline, placer, "3. Размещает декали", "in-process call")
+Rel(pipeline, fitter, "4. Подгоняет под лимит", "in-process call")
+Rel(pipeline, adapter, "5. Кодирует в код ливреи", "in-process call")
+Rel(fitter, adapter, "Берёт лимит декалей версии игры", "in-process call")
+
+Rel(projSvc, store, "Читает и пишет файл проекта", "in-process call")
+Rel(projSvc, client, "Загружает проект в облако", "in-process call")
+Rel(client, api, "Вызывает REST API", "HTTPS, REST/JSON, JWT")
+
+Lay_R(guest, player)
+Lay_R(player, moder)
+Lay_R(loader, vect)
+Lay_R(vect, placer)
+Lay_R(placer, fitter)
+Lay_D(placer, adapter)
+
+SHOW_LEGEND()
+@enduml
