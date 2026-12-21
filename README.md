@@ -40,7 +40,7 @@ FR Legends — мобильная игра о дрифте. Игрок пров�
 |---|---|---|
 | 1 | Анализ предметной области и формулирование требований | [Lab Work №1](./Lab%20Work%20№1/docs/LAB_1_REPORT.md) |
 | 2 | C4 диаграммы | [Lab Work №2](./Lab%20Work%20№2/docs/LAB_2_REPORT.md) |
-| 3 | — | [Lab Work №3](./Lab%20Work%20№3/) |
+| 3 | Принципы проектирования на уровне методов и классов | [Lab Work №3](./Lab%20Work%20№3/docs/LAB_3_REPORT.md) |
 | 4 | — | [Lab Work №4](./Lab%20Work%20№4/) |
 | 5 | — | [Lab Work №5](./Lab%20Work%20№5/) |
 | 6 | — | [Lab Work №6](./Lab%20Work%20№6/) |

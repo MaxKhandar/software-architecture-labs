@@ -1,0 +1,20 @@
+# Хранилища для режима Postgres: база данных и брокер сообщений.
+# Запуск: docker compose up -d   (схема и демо-данные загружаются при первом старте)
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: livery
+      POSTGRES_USER: livery
+      POSTGRES_PASSWORD: livery
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    ports:
+      - "5672:5672"     # AMQP
+      - "15672:15672"   # веб-консоль: http://localhost:15672, guest / guest

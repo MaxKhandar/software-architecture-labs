@@ -1,0 +1,161 @@
+@startuml uc11-rate-work
+' Диаграмма последовательности: UC-11 [FR-13] «Оценить работу»
+' Участники — компоненты из диаграмм C4 ЛР №2 (03-components-api, 04-components-desktop)
+' и контейнеры «База данных», «Брокер сообщений». Имена методов совпадают с кодом в src/.
+
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 260
+skinparam ParticipantPadding 6
+skinparam BoxPadding 8
+autonumber "<b>0."
+
+title UC-11 [FR-13] «Оценить работу»: от нажатия кнопки до записи в базу и события о топ-100
+
+actor "Игрок\n(SH-01)" as player
+
+box "Десктопное приложение" #F2F6FF
+  participant "Views +\nViewModels" as vm
+  participant "ApiClient" as client
+end box
+
+box "Backend API" #FFF1EF
+  participant "Security\n(JWT Bearer)" as sec
+  participant "CatalogController" as ctl
+  participant "RatingService" as svc
+  participant "Domain Model\n(Project, Score)" as domain
+  participant "Repositories\n(EF Core)" as repo
+  participant "EventPublisher\n(RabbitMQ.Client)" as pub
+end box
+
+database "База данных\n(PostgreSQL 16)" as db
+queue "Брокер сообщений\n(RabbitMQ 3.13)" as mq
+
+player -> vm : выбирает оценку 4 и нажимает «Оценить»
+activate vm
+vm -> client : RateWorkAsync(workId, score: 4)
+activate client
+client -> sec : POST /api/catalog/works/{workId}/ratings\nAuthorization: Bearer <JWT>\n{ "score": 4 }
+activate sec
+sec -> ctl : RateWork(workId, RateWorkRequest(Score: 4), ct)\n[User = игрок из JWT]
+activate ctl
+ctl -> svc : RateAsync(RateWorkCommand(workId, raterId, 4), ct)
+activate svc
+
+svc -> domain : Score.From(4)
+activate domain
+domain --> svc : score
+deactivate domain
+
+svc -> repo : IProjectRepository.GetByIdAsync(workId, ct)
+activate repo
+repo -> db : SELECT id, owner_id, title, visibility, hidden_at,\nrating_sum, rating_count, entered_top100_at, xmin\nFROM projects WHERE id = @workId
+activate db
+db --> repo : строка проекта либо пусто
+deactivate db
+repo --> svc : Project? work
+deactivate repo
+
+svc -> repo : IRatingRepository.ExistsAsync(workId, raterId, ct)
+activate repo
+repo -> db : SELECT EXISTS (SELECT 1 FROM ratings\nWHERE project_id = @workId AND user_id = @raterId)
+activate db
+db --> repo : true / false
+deactivate db
+repo --> svc : alreadyRated
+deactivate repo
+
+svc -> domain : work.Rate(raterId, score, alreadyRated, now)
+activate domain
+
+alt работы нет, она приватная или скрыта модератором
+  domain --> svc : throw WorkNotFoundException
+  svc --> ctl : WorkNotFoundException
+  ctl --> sec : 404 Not Found, ProblemDetails\n{ code: "work_not_found" }
+  sec --> client : 404 Not Found
+  client --> vm : ошибка work_not_found
+  vm --> player : «Работа больше недоступна в каталоге»
+
+else игрок оценивает свою работу (raterId == OwnerId)
+  domain --> svc : throw CannotRateOwnWorkException
+  svc --> ctl : CannotRateOwnWorkException
+  ctl --> sec : 403 Forbidden, ProblemDetails\n{ code: "own_work" }
+  sec --> client : 403 Forbidden
+  client --> vm : ошибка own_work
+  vm --> player : «Свою работу оценить нельзя»
+
+else игрок уже оценивал эту работу (alreadyRated)
+  domain --> svc : throw AlreadyRatedException
+  svc --> ctl : AlreadyRatedException
+  ctl --> sec : 409 Conflict, ProblemDetails\n{ code: "already_rated" }
+  sec --> client : 409 Conflict
+  client --> vm : ошибка already_rated
+  vm --> player : «Вы уже оценили эту работу»
+
+else оценка принята
+  domain --> svc : Rating rating\n(в work: rating_sum += 4, rating_count += 1)
+  deactivate domain
+
+  svc -> repo : IRatingRepository.Add(rating)
+  svc -> repo : ICatalogRanking.CountRankedAboveAsync(work, ct)
+  activate repo
+  repo -> db : SELECT COUNT(*) FROM projects WHERE опубликована,\nне скрыта и средняя оценка выше (CatalogRanking.RankedAbove)
+  activate db
+  db --> repo : worksAbove
+  deactivate db
+  repo --> svc : worksAbove
+  deactivate repo
+
+  svc -> domain : work.TryMarkEnteredTop100(worksAbove, now)
+  activate domain
+  domain --> svc : enteredTop100\n(true, только если worksAbove < 100\nи работа там ещё не была)
+  deactivate domain
+
+  svc -> repo : IUnitOfWork.SaveChangesAsync(ct)
+  activate repo
+  repo -> db : BEGIN\nINSERT INTO ratings (project_id, user_id, score, created_at)\nUPDATE projects SET rating_sum, rating_count, entered_top100_at\n  WHERE id = @workId AND xmin = @version\nCOMMIT
+  activate db
+  db --> repo : OK
+  deactivate db
+  repo --> svc : сохранено
+  deactivate repo
+
+  opt enteredTop100 == true — работа впервые вошла в топ-100 (UC-14 «extend» UC-11)
+    svc -> repo : IUserRepository.GetEmailAsync(work.OwnerId, ct)
+    activate repo
+    repo -> db : SELECT email FROM users WHERE id = @ownerId
+    activate db
+    db --> repo : email автора
+    deactivate db
+    repo --> svc : authorEmail
+    deactivate repo
+
+    svc -> pub : PublishAsync(WorkEnteredTop100(eventId, now, workId,\ntitle, authorId, authorEmail, place), ct)
+    activate pub
+    pub -> mq : BasicPublish(exchange: "livery.events",\nroutingKey: "WorkEnteredTop100", body: JSON)
+    activate mq
+    mq --> pub : ack (publisher confirm)
+    deactivate mq
+    pub --> svc : опубликовано
+    deactivate pub
+    note over mq : Сервис уведомлений читает событие\nи отправляет письмо **автору работы**\n(отдельный контейнер, асинхронно, FR-16)
+  end
+
+  svc --> ctl : RateWorkResult(workId, averageRating, ratingCount, place)
+  deactivate svc
+  ctl --> sec : 200 OK\n{ workId, averageRating, ratingCount, place }
+  deactivate ctl
+  sec --> client : 200 OK
+  deactivate sec
+  client --> vm : RateWorkResponse
+  deactivate client
+  vm --> player : новая средняя оценка и место в каталоге
+  deactivate vm
+end
+
+note across
+  Оценка вне диапазона 1–5 обрывает сценарий раньше, на шаге Score.From → 400 Bad Request (code: "invalid_score").
+  Ошибки предметной области превращает в ProblemDetails один фильтр DomainExceptionFilter на стороне CatalogController.
+end note
+@enduml

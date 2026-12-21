@@ -1,0 +1,40 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LiveryGenerator.Domain", "LiveryGenerator.Domain\LiveryGenerator.Domain.csproj", "{0F0B16B9-0B73-4DD4-ABBF-637BEE73D404}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LiveryGenerator.Application", "LiveryGenerator.Application\LiveryGenerator.Application.csproj", "{178F6854-AF79-4C10-A4C5-5A012B303361}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LiveryGenerator.Infrastructure", "LiveryGenerator.Infrastructure\LiveryGenerator.Infrastructure.csproj", "{5A1279CB-BE8E-4839-8C7C-EFD90B2B601E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LiveryGenerator.Api", "LiveryGenerator.Api\LiveryGenerator.Api.csproj", "{FE266F5F-2DAD-4151-9E97-5FFE8DF57E50}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{0F0B16B9-0B73-4DD4-ABBF-637BEE73D404}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0F0B16B9-0B73-4DD4-ABBF-637BEE73D404}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0F0B16B9-0B73-4DD4-ABBF-637BEE73D404}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0F0B16B9-0B73-4DD4-ABBF-637BEE73D404}.Release|Any CPU.Build.0 = Release|Any CPU
+		{178F6854-AF79-4C10-A4C5-5A012B303361}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{178F6854-AF79-4C10-A4C5-5A012B303361}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{178F6854-AF79-4C10-A4C5-5A012B303361}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{178F6854-AF79-4C10-A4C5-5A012B303361}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5A1279CB-BE8E-4839-8C7C-EFD90B2B601E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5A1279CB-BE8E-4839-8C7C-EFD90B2B601E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5A1279CB-BE8E-4839-8C7C-EFD90B2B601E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5A1279CB-BE8E-4839-8C7C-EFD90B2B601E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FE266F5F-2DAD-4151-9E97-5FFE8DF57E50}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FE266F5F-2DAD-4151-9E97-5FFE8DF57E50}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FE266F5F-2DAD-4151-9E97-5FFE8DF57E50}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FE266F5F-2DAD-4151-9E97-5FFE8DF57E50}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

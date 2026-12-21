@@ -1,0 +1,36 @@
+### Запросы для проверки UC-11 из Visual Studio / Rider / VS Code (REST Client).
+### Перед запуском: dotnet run --launch-profile InMemory (или Postgres после docker compose up)
+
+@base = http://localhost:5080/api/catalog/works
+@maxim = 11111111-1111-1111-1111-111111111111
+@alexey = 22222222-2222-2222-2222-222222222222
+@sakura = aaaaaaaa-0000-0000-0000-000000000001
+@driftKing = aaaaaaaa-0000-0000-0000-000000000002
+
+### Своя работа → 403
+POST {{base}}/{{sakura}}/ratings
+X-Dev-User-Id: {{maxim}}
+Content-Type: application/json
+
+{ "score": 5 }
+
+### Чужая работа → 200
+POST {{base}}/{{sakura}}/ratings
+X-Dev-User-Id: {{alexey}}
+Content-Type: application/json
+
+{ "score": 4 }
+
+### Повторная оценка → 409
+POST {{base}}/{{sakura}}/ratings
+X-Dev-User-Id: {{alexey}}
+Content-Type: application/json
+
+{ "score": 5 }
+
+### Работа впервые входит в топ-100 → 200 и событие WorkEnteredTop100 в журнале
+POST {{base}}/{{driftKing}}/ratings
+X-Dev-User-Id: {{maxim}}
+Content-Type: application/json
+
+{ "score": 5 }

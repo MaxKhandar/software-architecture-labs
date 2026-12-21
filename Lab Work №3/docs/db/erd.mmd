@@ -1,0 +1,105 @@
+---
+title: Модель базы данных «Генератор ливрей FR Legends» (PostgreSQL 16)
+---
+erDiagram
+    %% Нотация Crow's Foot.  PK — первичный ключ, FK — внешний, UK — уникальное поле.
+    %% "NOT NULL" — поле обязательно, "NULL" — может быть пустым.
+
+    roles {
+        smallint id PK "NOT NULL"
+        varchar(32) code UK "NOT NULL: player, moderator"
+    }
+
+    users {
+        uuid id PK "NOT NULL"
+        varchar(254) email UK "NOT NULL"
+        varchar(255) password_hash "NOT NULL, Argon2id"
+        varchar(50) display_name "NOT NULL"
+        char(2) ui_language "NOT NULL, ru | en"
+        boolean is_active "NOT NULL"
+        timestamptz created_at "NOT NULL"
+    }
+
+    user_roles {
+        uuid user_id PK,FK "NOT NULL"
+        smallint role_id PK,FK "NOT NULL"
+    }
+
+    activation_codes {
+        uuid user_id PK,FK "NOT NULL"
+        varchar(255) code_hash "NOT NULL"
+        timestamptz expires_at "NOT NULL, +24 ч"
+        smallint attempts "NOT NULL"
+    }
+
+    car_models {
+        smallint id PK "NOT NULL"
+        varchar(64) name UK "NOT NULL"
+    }
+
+    projects {
+        uuid id PK "NOT NULL"
+        uuid owner_id FK "NOT NULL"
+        smallint car_model_id FK "NULL: пусто для элемента"
+        varchar(80) title "NOT NULL"
+        varchar(16) mode "NOT NULL, livery | element"
+        text livery_code "NOT NULL"
+        varchar(200) image_key "NOT NULL, ключ в MinIO"
+        varchar(200) preview_key "NULL"
+        varchar(16) visibility "NOT NULL, private | published"
+        timestamptz published_at "NULL"
+        timestamptz hidden_at "NULL"
+        integer rating_sum "NOT NULL"
+        integer rating_count "NOT NULL"
+        timestamptz entered_top100_at "NULL"
+        timestamptz created_at "NOT NULL"
+    }
+
+    ratings {
+        uuid project_id PK,FK "NOT NULL"
+        uuid user_id PK,FK "NOT NULL"
+        integer score "NOT NULL, 1..5"
+        timestamptz created_at "NOT NULL"
+    }
+
+    hide_reasons {
+        smallint id PK "NOT NULL"
+        varchar(32) code UK "NOT NULL"
+        varchar(100) title_ru "NOT NULL"
+        varchar(100) title_en "NOT NULL"
+    }
+
+    moderation_actions {
+        uuid id PK "NOT NULL"
+        uuid project_id FK "NOT NULL"
+        uuid moderator_id FK "NOT NULL"
+        smallint reason_id FK "NOT NULL"
+        varchar(500) comment "NULL"
+        timestamptz created_at "NOT NULL"
+    }
+
+    sent_emails {
+        uuid event_id PK "NOT NULL, схема notify"
+        uuid user_id FK "NOT NULL"
+        varchar(40) event_type "NOT NULL"
+        varchar(254) email "NOT NULL"
+        timestamptz sent_at "NOT NULL"
+    }
+
+    %% users *..* roles через user_roles: у пользователя одна или несколько ролей
+    users ||--|{ user_roles : "имеет роли"
+    roles ||--o{ user_roles : "назначена"
+
+    users ||--o| activation_codes : "ждёт активации"
+    users ||--o{ projects : "владеет"
+    car_models |o--o{ projects : "модель авто"
+
+    %% users *..* projects через ratings: кто какую работу оценил
+    users ||--o{ ratings : "ставит"
+    projects ||--o{ ratings : "получает"
+
+    projects ||--o{ moderation_actions : "скрыта"
+    users ||--o{ moderation_actions : "модерирует"
+    hide_reasons ||--o{ moderation_actions : "причина"
+
+    users ||--o{ sent_emails : "получает письма"
